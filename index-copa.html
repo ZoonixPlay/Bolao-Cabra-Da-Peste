@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Bolão Copa do Mundo — Cabra Da Peste</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="times-copa.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Saira+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ouro:#e8c84a;
+  --ouro-d:#c9a227;
+  --ouro-l:#f5e07a;
+  --verde:#00d97e;
+  --verde-d:#00b368;
+  --vermelho:#ff3b5c;
+  --vermelho-d:#cc1e3c;
+  --azul:#1a73e8;
+  --preto:#06060a;
+  --c1:#0d0d14;
+  --c2:#12121c;
+  --c3:#1a1a28;
+  --c4:#22223a;
+  --c5:#2c2c48;
+  --borda:rgba(255,255,255,.07);
+  --borda-ouro:rgba(232,200,74,.25);
+  --texto:#f0eef8;
+  --sub:#7a7a9a;
+  --sub2:#4a4a6a;
+  --glow-ouro:rgba(232,200,74,.2);
+  --glow-verde:rgba(0,217,126,.15);
+  --radius:14px;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+
+body{
+  background:var(--preto);
+  color:var(--texto);
+  font-family:'Rajdhani',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── FUNDO ANIMADO ── */
+.bg-layer{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 100% 60% at 50% -10%, rgba(232,200,74,.06) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 90% 90%, rgba(0,217,126,.04) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 5% 60%, rgba(26,115,232,.04) 0%, transparent 60%);
+}
+.bg-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+
+/* ── HEADER ── */
+header{
+  position:relative;z-index:10;
+  background:linear-gradient(180deg, #0a0a10 0%, rgba(10,10,16,.95) 100%);
+  border-bottom:1px solid var(--borda-ouro);
+  padding:clamp(18px,4vw,32px) clamp(16px,5vw,40px);
+  overflow:hidden;
+}
+.header-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 80% at 50% -30%, rgba(232,200,74,.12), transparent 70%);
+}
+.header-stripe{
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg, transparent 0%, var(--ouro) 30%, var(--ouro-l) 50%, var(--ouro) 70%, transparent 100%);
+}
+.header-inner{
+  max-width:760px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+}
+.logo-area{display:flex;align-items:center;gap:clamp(12px,3vw,20px);}
+.logo-cup{
+  width:clamp(52px,10vw,72px);height:clamp(52px,10vw,72px);
+  position:relative;flex-shrink:0;
+}
+.logo-cup .cup-ring{
+  position:absolute;inset:-2px;border-radius:50%;
+  background:conic-gradient(var(--ouro-d) 0%, var(--ouro-l) 25%, var(--verde) 50%, var(--ouro-l) 75%, var(--ouro-d) 100%);
+  animation:spin 6s linear infinite;
+}
+.logo-cup .cup-inner{
+  position:absolute;inset:2px;border-radius:50%;
+  background:var(--c1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(1.4rem,4vw,2rem);
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.titles{}
+.site-title{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(1.6rem,5vw,3rem);
+  letter-spacing:clamp(2px,1vw,6px);
+  color:var(--ouro);
+  line-height:1;
+  text-shadow:0 0 30px rgba(232,200,74,.5), 0 2px 0 rgba(0,0,0,.9);
+  animation:fadeSlideDown .5s ease both;
+}
+.site-sub{
+  font-family:'Saira Condensed',sans-serif;
+  font-size:clamp(.6rem,2vw,.8rem);
+  color:var(--sub);letter-spacing:4px;text-transform:uppercase;
+  margin-top:2px;animation:fadeSlideDown .6s .08s ease both;
+  font-weight:600;
+}
+.campeonato-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,rgba(232,200,74,.12),rgba(232,200,74,.04));
+  border:1px solid var(--borda-ouro);
+  border-radius:100px;
+  padding:clamp(5px,1.5vw,8px) clamp(14px,3vw,24px);
+  animation:fadeSlideDown .7s .15s ease both;
+}
+.campeonato-pill span{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.65rem,1.8vw,.85rem);letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--ouro);
+}
+
+@keyframes fadeSlideDown{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:none;}}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@keyframes shimmer{0%{background-position:-200% center;}100%{background-position:200% center;}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 var(--glow-ouro);}50%{box-shadow:0 0 0 8px transparent;}}
+
+/* ── MAIN ── */
+main{
+  position:relative;z-index:5;
+  max-width:760px;margin:0 auto;
+  padding:clamp(20px,4vw,36px) clamp(12px,4vw,24px) 100px;
+}
+
+/* ── SECTION TITLE ── */
+.sec-title{
+  font-family:'Saira Condensed',sans-serif;font-weight:900;
+  font-size:clamp(.85rem,3vw,1.1rem);
+  letter-spacing:4px;color:var(--sub);text-transform:uppercase;
+  display:flex;align-items:center;gap:12px;margin-bottom:clamp(12px,3vw,20px);
+}
+.sec-title::before{content:'';width:3px;height:1em;background:var(--ouro);border-radius:2px;}
+.sec-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--borda-ouro),transparent);}
+
+/* ── CARD ── */
+.card{
+  background:linear-gradient(145deg,var(--c1) 0%, var(--c2) 100%);
+  border:1px solid var(--borda);
+  border-radius:clamp(12px,3vw,20px);
+  padding:clamp(16px,4vw,28px);
+  margin-bottom:clamp(14px,3vw,24px);
+  animation:fadeSlideUp .5s ease both;
+  box-shadow:0 8px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);
+}
+
+/* ── INPUTS ── */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:500px){.fields{grid-template-columns:1fr;}}
+label{
+  display:block;font-family:'Saira Condensed',sans-serif;font-weight:600;
+  font-size:.72rem;color:var(--sub);text-transform:uppercase;
+  letter-spacing:2px;margin-bottom:6px;
+}
+.input-wrap{position:relative;}
+.input-icon{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:.95rem;pointer-events:none;opacity:.5;
+}
+input[type=text],input[type=tel]{
+  width:100%;
+  background:var(--c3);
+  border:1.5px solid var(--borda);
+  border-radius:10px;
+  color:var(--texto);
+  font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:500;
+  padding:clamp(11px,2.5vw,14px) 14px clamp(11px,2.5vw,14px) 40px;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+  outline:none;-webkit-appearance:none;
+}
+input::placeholder{color:var(--sub2);}
+input:focus{
+  border-color:var(--ouro);
+  background:var(--c4);
+  box-shadow:0 0 0 3px rgba(232,200,74,.1), inset 0 1px 3px rgba(0,0,0,.3);
+}
+
+/* ── PROGRESSO ── */
+.prog-wrap{margin-bottom:clamp(14px,3vw,22px);}
+.prog-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+.prog-label{font-family:'Saira Condensed',sans-serif;font-size:.75rem;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:2px;}
+.prog-count{font-family:'Bebas Neue',cursive;font-size:1.4rem;color:var(--ouro);line-height:1;}
+.prog-track{background:var(--c4);border-radius:100px;height:5px;overflow:hidden;}
+.prog-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--verde-d),var(--ouro));
+  border-radius:100px;width:0%;
+  transition:width .5s cubic-bezier(.4,0,.2,1);
+  position:relative;
+}
+.prog-fill::after{
+  content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:8px;height:8px;border-radius:50%;
+  background:var(--ouro-l);
+  box-shadow:0 0 6px var(--ouro);
+  opacity:0;transition:opacity .3s;
+}
+.prog-fill.moving::after{opacity:1;}
+
+/* ── JOGO CARD ── */
+.jogos-lista{display:flex;flex-direction:column;gap:clamp(8px,2vw,12px);}
+
+.jogo-card{
+  background:var(--c2);
+  border:1px solid var(--borda);
+  border-radius:clamp(12px,2vw,16px);
+  overflow:hidden;
+  transition:border-color .25s, box-shadow .25s, transform .15s;
+  animation:fadeSlideUp .4s ease both;
+  position:relative;
+}
+.jogo-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg, rgba(255,255,255,.015) 0%, transparent 50%);
+  pointer-events:none;
+}
+.jogo-card:hover{
+  border-color:rgba(255,255,255,.12);
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+  transform:translateY(-1px);
+}
+.jogo-card.selecionado{
+  border-color:var(--borda-ouro);
+  box-shadow:0 0 0 1px rgba(232,200,74,.1), 0 6px 24px rgba(0,0,0,.4);
+}
+.jogo-card.selecionado::after{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--ouro),transparent);
+}
+
+/* ── JOGO HEADER ── */
+.jogo-header{
+  display:flex;align-items:center;
+  padding:clamp(12px,3vw,18px) clamp(12px,3vw,18px);
+  gap:8px;
+  position:relative;
+}
+.jogo-num{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  font-family:'Saira Condensed',sans-serif;font-size:.6rem;font-weight:700;
+  color:var(--sub2);letter-spacing:2px;text-transform:uppercase;
+}
+
+.time-bloco{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.time-bloco.casa{align-items:flex-end;}
+.time-bloco.fora{align-items:flex-start;}
+
+.bandeira{
+  width:clamp(48px,11vw,64px);
+  height:clamp(32px,7.3vw,43px);
+  border-radius:6px;
+  object-fit:cover;
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 3px 12px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.06);
+  display:block;
+}
+.bandeira-fallback{
+  width:clamp(48px,11vw,64px);height:clamp(32px,7.3vw,43px);
+  border-radius:6px;background:var(--c4);border:1px solid var(--borda);
+  display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+}
+
+.time-nome{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.72rem,2.2vw,.92rem);
+  text-align:center;line-height:1.2;
+  color:var(--texto);
+  max-width:90px;
+}
+
+.jogo-meio{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  flex:0 0 auto;padding:16px 8px 0;
+}
+.vs-badge{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(.9rem,2.5vw,1.1rem);
+  color:var(--sub2);
+  background:var(--c4);
+  border:1px solid var(--borda);
+  border-radius:8px;
+  padding:3px 10px;
+  letter-spacing:1px;
+}
+
+/* ── OPÇÕES ── */
+.opcoes{
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  border-top:1px solid var(--borda);
+}
+.opcao-btn{
+  padding:clamp(10px,2.5vw,14px) 4px;
+  cursor:pointer;text-align:center;
+  font-family:'Saira Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.65rem,2vw,.8rem);letter-spacing:.5px;text-transform:uppercase;
+  color:var(--sub);
+  background:transparent;border:none;
+  border-right:1px solid var(--borda);
+  transition:all .18s;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  line-height:1.1;
+}
+.opcao-btn:last-child{border-right:none;}
+.opcao-btn:hover{background:rgba(255,255,255,.03);color:var(--texto);}
+.opcao-btn:active{transform:scale(.96);}
+
+.ob-flag{
+  width:24px;height:16px;
+  border-radius:3px;object-fit:cover;
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+.ob-emoji{font-size:.95rem;line-height:1;}
+.ob-label{font-size:clamp(.55rem,1.6vw,.7rem);letter-spacing:.5px;}
+
+.opcao-btn.ativo-casa{
+  background:rgba(0,217,126,.1);
+  color:var(--verde);
+  border-bottom:2px solid var(--verde);
+}
+.opcao-btn.ativo-empate{
+  background:rgba(232,200,74,.1);
+  color:var(--ouro);
+  border-bottom:2px solid var(--ouro);
+}
+.opcao-btn.ativo-fora{
+  background:rgba(255,59,92,.1);
+  color:var(--vermelho);
+  border-bottom:2px solid var(--vermelho);
+}
+
+/* ── BTN GERAR ── */
+#btnGerar{
+  display:block;width:100%;
+  background:linear-gradient(135deg, var(--ouro-d) 0%, var(--ouro) 50%, var(--ouro-l) 100%);
+  background-size:200% auto;
+  color:#06060a;
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(1.2rem,4vw,1.7rem);
+  letter-spacing:5px;
+  border:none;border-radius:clamp(10px,3vw,16px);
+  padding:clamp(14px,4vw,20px);
+  cursor:pointer;
+  transition:transform .15s, box-shadow .2s, opacity .2s, background-position .4s;
+  box-shadow:0 6px 32px rgba(232,200,74,.35), 0 2px 8px rgba(0,0,0,.4);
+  position:relative;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+#btnGerar::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.25) 50%,transparent 60%);
+  transform:translateX(-100%);
+  transition:transform .6s;
+}
+#btnGerar:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 40px rgba(232,200,74,.45), 0 4px 12px rgba(0,0,0,.5);
+  background-position:right center;
+}
+#btnGerar:hover::before{transform:translateX(100%);}
+#btnGerar:active{transform:translateY(0) scale(.98);}
+#btnGerar:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none;}
+#btnGerar:disabled::before{display:none;}
+
+/* ── ACOES WRAP ── */
+#acoes-wrap{display:flex;flex-direction:column;gap:12px;margin-bottom:0;}
+
+/* ── BTN WHATS ── */
+.btn-wpp{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;
+  background:linear-gradient(135deg,#128C7E 0%,#25D366 100%);
+  color:#fff;
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(1.1rem,3.5vw,1.5rem);
+  letter-spacing:4px;
+  border:none;border-radius:clamp(10px,3vw,16px);
+  padding:clamp(12px,3.5vw,17px);
+  cursor:pointer;
+  transition:transform .15s, box-shadow .2s, opacity .2s;
+  box-shadow:0 6px 28px rgba(37,211,102,.3), 0 2px 8px rgba(0,0,0,.4);
+  position:relative;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn-wpp::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);
+  transform:translateX(-100%);transition:transform .6s;
+}
+.btn-wpp:hover{transform:translateY(-2px);box-shadow:0 10px 36px rgba(37,211,102,.4);}
+.btn-wpp:hover::before{transform:translateX(100%);}
+.btn-wpp:active{transform:translateY(0) scale(.98);}
+.btn-wpp:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:clamp(16px,4vw,28px);left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--vermelho-d);color:#fff;
+  font-family:'Saira Condensed',sans-serif;font-weight:700;
+  font-size:.95rem;letter-spacing:.5px;
+  padding:12px 26px;border-radius:100px;
+  box-shadow:0 6px 24px rgba(0,0,0,.5);
+  transition:transform .35s cubic-bezier(.4,0,.2,1);
+  z-index:200;white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ── FOOTER ── */
+footer{
+  text-align:center;
+  padding:24px 16px;
+  color:var(--sub2);
+  font-family:'Saira Condensed',sans-serif;
+  font-size:.78rem;letter-spacing:2px;text-transform:uppercase;
+  border-top:1px solid var(--borda);
+  position:relative;z-index:5;
+}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="bg-grid"></div>
+
+<header>
+  <div class="header-glow"></div>
+  <div class="header-stripe"></div>
+  <div class="header-inner">
+    <div class="logo-area">
+      <div class="logo-cup">
+        <div class="cup-ring"></div>
+        <div class="cup-inner">
+          <img src="logo.png" alt="Logo" id="headerLogo" style="width:100%;height:100%;object-fit:contain;border-radius:50%;display:none;" onload="this.style.display='block';document.getElementById('logoEmoji').style.display='none';" onerror="this.style.display='none'"/>
+          <span id="logoEmoji">🏆</span>
+        </div>
+      </div>
+      <div class="titles">
+        <div class="site-title">Bolão Copa do Mundo</div>
+        <div class="site-sub">Faça seu palpite e concorra!</div>
+      </div>
+    </div>
+    <div class="campeonato-pill">
+      <span id="campeonatoLabel">—</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="card" style="animation-delay:.05s">
+    <div class="sec-title">Seus Dados</div>
+    <div class="fields">
+      <div>
+        <label for="inputNome">Nome completo</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="inputNome" placeholder="João da Silva" autocomplete="name"/>
+        </div>
+      </div>
+      <div>
+        <label for="inputTel">WhatsApp</label>
+        <div class="input-wrap">
+          <span class="input-icon">📱</span>
+          <input type="tel" id="inputTel" placeholder="(84) 9 9999-9999" autocomplete="tel"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="animation-delay:.1s">
+    <div class="sec-title">Palpites</div>
+    <div class="prog-wrap">
+      <div class="prog-row">
+        <span class="prog-label">Progresso</span>
+        <span class="prog-count" id="progCount">0 / 0</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+    <div class="jogos-lista" id="jogosList"></div>
+  </div>
+
+  <div id="acoes-wrap">
+    <button id="btnGerar" disabled>🏆 Gerar &amp; Baixar Cartela PDF</button>
+    <button id="btnWhats" disabled class="btn-wpp">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      Enviar Cartela p/ Pagamento (WhatsApp)
+    </button>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+<footer>© 2025 Bolão Copa do Mundo — Boa sorte, cabra! 🐐</footer>
+
+<script>
+// ── BANDEIRAS ────────────────────────────────
+function flagUrl(nome, w=80){
+  const cod = (typeof BANDEIRAS!=='undefined') ? BANDEIRAS[nome] : null;
+  if(!cod) return null;
+  return `https://flagcdn.com/w${w}/${cod}.webp`;
+}
+function getEmojiClube(nome){
+  return (typeof EMOJI_CLUBE!=='undefined' && EMOJI_CLUBE[nome]) ? EMOJI_CLUBE[nome] : '⚽';
+}
+function bandeiraHTML(nome){
+  const url = flagUrl(nome, 80);
+  const url2x = flagUrl(nome, 160);
+  const fb = getEmojiClube(nome);
+  if(url) return `<img class="bandeira" src="${url}" srcset="${url2x} 2x" alt="${nome}" loading="lazy" onerror="this.outerHTML='<div class=\\'bandeira-fallback\\'>${fb}</div>'">`;
+  return `<div class="bandeira-fallback">${fb}</div>`;
+}
+function bandeiraMinHTML(nome){
+  const url = flagUrl(nome, 40);
+  if(url) return `<img class="ob-flag" src="${url}" alt="${nome}" loading="lazy" onerror="this.remove()">`;
+  return `<span class="ob-emoji">${getEmojiClube(nome)}</span>`;
+}
+
+// ── TEL FORMAT ───────────────────────────────
+function fmtTel(v){
+  v=v.replace(/\D/g,'');
+  if(v.length<=2) return '('+v;
+  if(v.length<=7) return '('+v.slice(0,2)+') '+v.slice(2);
+  if(v.length<=11) return '('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
+  return '('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7,11);
+}
+document.getElementById('inputTel').addEventListener('input',function(){this.value=fmtTel(this.value);});
+
+// ── TOAST ───────────────────────────────────
+function showToast(msg,cor='#cc1e3c'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=cor;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── ESTADO ──────────────────────────────────
+const palpites={};
+
+// ── RENDER ──────────────────────────────────
+function render(){
+  document.getElementById('campeonatoLabel').textContent=CAMPEONATO;
+  document.getElementById('progCount').textContent=`0 / ${JOGOS.length}`;
+  const lista=document.getElementById('jogosList');
+  lista.innerHTML='';
+
+  JOGOS.forEach((j,idx)=>{
+    const div=document.createElement('div');
+    div.className='jogo-card';
+    div.id=`jogo-${j.id}`;
+    div.style.animationDelay=`${.06+idx*.035}s`;
+    div.innerHTML=`
+      <div class="jogo-header">
+        <div class="jogo-num">Jogo ${j.id}</div>
+        <div class="time-bloco casa">
+          ${bandeiraHTML(j.casa)}
+          <div class="time-nome">${j.casa}</div>
+        </div>
+        <div class="jogo-meio">
+          <div class="vs-badge">VS</div>
+        </div>
+        <div class="time-bloco fora">
+          ${bandeiraHTML(j.fora)}
+          <div class="time-nome">${j.fora}</div>
+        </div>
+      </div>
+      <div class="opcoes">
+        <div class="opcao-btn" data-jogo="${j.id}" data-val="C">
+          ${bandeiraMinHTML(j.casa)}
+          <span class="ob-label">${j.casa}</span>
+        </div>
+        <div class="opcao-btn" data-jogo="${j.id}" data-val="E">
+          <span class="ob-emoji">🤝</span>
+          <span class="ob-label">Empate</span>
+        </div>
+        <div class="opcao-btn" data-jogo="${j.id}" data-val="F">
+          ${bandeiraMinHTML(j.fora)}
+          <span class="ob-label">${j.fora}</span>
+        </div>
+      </div>`;
+    lista.appendChild(div);
+  });
+
+  lista.addEventListener('click',e=>{
+    const btn=e.target.closest('.opcao-btn');
+    if(!btn)return;
+    const jId=parseInt(btn.dataset.jogo), val=btn.dataset.val;
+    palpites[jId]=val;
+    const row=document.getElementById(`jogo-${jId}`);
+    row.querySelectorAll('.opcao-btn').forEach(b=>b.classList.remove('ativo-casa','ativo-empate','ativo-fora'));
+    btn.classList.add(val==='C'?'ativo-casa':val==='E'?'ativo-empate':'ativo-fora');
+    row.classList.add('selecionado');
+    atualizaProgresso();
+    validaForm();
+  });
+}
+
+function atualizaProgresso(){
+  const f=Object.keys(palpites).length,t=JOGOS.length;
+  document.getElementById('progCount').textContent=`${f} / ${t}`;
+  const fill=document.getElementById('progFill');
+  fill.style.width=`${(f/t)*100}%`;
+  fill.classList.add('moving');
+  setTimeout(()=>fill.classList.remove('moving'),600);
+  if(f===t) showToast('✅ Todos os palpites preenchidos!','#00b368');
+}
+
+function validaForm(){
+  const ok=document.getElementById('inputNome').value.trim()&&
+           document.getElementById('inputTel').value.trim()&&
+           Object.keys(palpites).length===JOGOS.length;
+  document.getElementById('btnGerar').disabled=!ok;
+  document.getElementById('btnWhats').disabled=!ok;
+}
+document.getElementById('inputNome').addEventListener('input',validaForm);
+document.getElementById('inputTel').addEventListener('input',validaForm);
+
+// ── CARREGAR IMAGEM EM BASE64 ────────────────
+function loadBase64(src){
+  return new Promise((res,rej)=>{
+    const img=new Image();img.crossOrigin='anonymous';
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      c.width=img.naturalWidth||img.width;
+      c.height=img.naturalHeight||img.height;
+      c.getContext('2d').drawImage(img,0,0);
+      res(c.toDataURL('image/png'));
+    };
+    img.onerror=rej;
+    img.src=src;
+  });
+}
+
+// ── GERAR PDF ───────────────────────────────
+document.getElementById('btnGerar').addEventListener('click',gerarPDF);
+
+async function gerarPDF(){
+  const nome=document.getElementById('inputNome').value.trim();
+  const tel=document.getElementById('inputTel').value.trim();
+  if(!nome||!tel||Object.keys(palpites).length<JOGOS.length){
+    showToast('⚠️ Preencha tudo antes de gerar!');return;
+  }
+
+  const btn=document.getElementById('btnGerar');
+  btn.disabled=true;btn.textContent='⏳ Gerando PDF...';
+
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,H=297,pad=14;
+
+  // ── FUNDO ──
+  doc.setFillColor(6,6,10);doc.rect(0,0,W,H,'F');
+
+  // Textura sutil (linhas de grade)
+  doc.setDrawColor(255,255,255,8);doc.setLineWidth(.15);
+  for(let x=0;x<W;x+=10){doc.line(x,0,x,H);}
+  for(let y=0;y<H;y+=10){doc.line(0,y,W,y);}
+
+  // ── HEADER ──
+  doc.setFillColor(10,10,18);doc.rect(0,0,W,34,'F');
+  // Linha dourada topo
+  doc.setFillColor(232,200,74);doc.rect(0,0,W,2.5,'F');
+  // Gradiente lateral falso (faixas)
+  doc.setFillColor(18,18,30);doc.rect(0,2.5,W,31.5,'F');
+
+  // Logo
+  try{
+    const ld=await loadBase64('logo.png');
+    doc.addImage(ld,'PNG',pad,6,20,20);
+  }catch(e){
+    doc.setFontSize(18);doc.setTextColor(232,200,74);
+    doc.text('🏆',pad+3,20);
+  }
+
+  // Título
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(20);doc.setTextColor(232,200,74);
+  doc.text('BOLÃO COPA DO MUNDO',W/2,14,{align:'center'});
+
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(7);doc.setTextColor(140,130,80);
+  doc.text(CAMPEONATO.toUpperCase(),W/2,20,{align:'center'});
+
+  // Linha de separação dourada
+  doc.setFillColor(232,200,74,60);
+  doc.setDrawColor(232,200,74);doc.setLineWidth(.4);
+  doc.line(pad,26,W-pad,26);
+
+  // ── CARD PARTICIPANTE ──
+  let y=42;
+  doc.setFillColor(13,13,20);
+  doc.roundedRect(pad,y-6,W-pad*2,26,4,4,'F');
+  doc.setDrawColor(232,200,74,80);doc.setLineWidth(.3);
+  doc.roundedRect(pad,y-6,W-pad*2,26,4,4,'S');
+
+  // Barra lateral colorida
+  doc.setFillColor(232,200,74);
+  doc.roundedRect(pad,y-6,3,26,1,1,'F');
+
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(140,120,50);
+  doc.text('PARTICIPANTE',pad+7,y-1);
+
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(240,238,255);
+  doc.text(nome,pad+7,y+6);
+
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,100,140);
+  const dataStr=new Date().toLocaleDateString('pt-BR');
+  const horaStr=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  doc.text(`${tel}   ·   ${dataStr} às ${horaStr}`,pad+7,y+13);
+
+  y+=28;
+
+  // ── HEADER DA TABELA ──
+  doc.setFillColor(18,18,30);
+  doc.rect(pad,y,W-pad*2,9,'F');
+  doc.setFillColor(232,200,74);doc.rect(pad,y,W-pad*2,.8,'F');
+
+  const COL={
+    num:  {x:pad+2,    w:8},
+    flag1:{x:pad+12,   w:10},
+    casa: {x:pad+24,   w:48},
+    flag2:{x:pad+74,   w:10},
+    fora: {x:pad+86,   w:48},
+    palp: {x:pad+136,  w:28},
+    pts:  {x:pad+166,  w:16},
+  };
+
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(232,200,74);
+  doc.text('#',       COL.num.x,  y+6);
+  doc.text('MANDANTE',COL.casa.x, y+6);
+  doc.text('VISITANTE',COL.fora.x,y+6);
+  doc.text('PALPITE', COL.palp.x+COL.palp.w/2,y+6,{align:'center'});
+  doc.text('PTS',     COL.pts.x+COL.pts.w/2,  y+6,{align:'center'});
+  y+=11;
+
+  // ── PRÉ-CARREGAR BANDEIRAS ──
+  const flagCache={};
+  const todosTimes=[...new Set(JOGOS.flatMap(j=>[j.casa,j.fora]))];
+  await Promise.all(todosTimes.map(async t=>{
+    const url=flagUrl(t,40);
+    if(!url)return;
+    try{ flagCache[t]=await loadBase64(url); }catch(e){}
+  }));
+
+  // ── LINHAS DOS JOGOS ──
+  const ROW_H=12;
+  const FLAG_W=9,FLAG_H=6;
+
+  for(let idx=0;idx<JOGOS.length;idx++){
+    const j=JOGOS[idx];
+    const val=palpites[j.id];
+    const labelMap={'C':'MANDANTE','E':'EMPATE','F':'VISITANTE'};
+    const label=labelMap[val]||'—';
+    const cor=val==='C'?[0,185,100]:val==='E'?[210,180,40]:[220,50,70];
+
+    // Fundo alternado
+    if(idx%2===0){doc.setFillColor(12,12,20);}else{doc.setFillColor(9,9,16);}
+    doc.rect(pad,y-3,W-pad*2,ROW_H,'F');
+
+    // Linha separadora sutil
+    doc.setDrawColor(255,255,255,10);doc.setLineWidth(.1);
+    doc.line(pad,y+ROW_H-3,W-pad,y+ROW_H-3);
+
+    // Número
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(80,80,110);
+    doc.text(`${j.id}`,COL.num.x,y+4);
+
+    // Bandeira casa
+    if(flagCache[j.casa]){
+      try{doc.addImage(flagCache[j.casa],'PNG',COL.flag1.x,y-1.5,FLAG_W,FLAG_H);}catch(e){}
+    }
+    // Nome casa
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(220,218,240);
+    doc.text(j.casa,COL.casa.x,y+4,{maxWidth:COL.casa.w});
+
+    // Bandeira fora
+    if(flagCache[j.fora]){
+      try{doc.addImage(flagCache[j.fora],'PNG',COL.flag2.x,y-1.5,FLAG_W,FLAG_H);}catch(e){}
+    }
+    // Nome fora
+    doc.text(j.fora,COL.fora.x,y+4,{maxWidth:COL.fora.w});
+
+    // Palpite — badge colorido
+    const px=COL.palp.x+COL.palp.w/2;
+    doc.setFillColor(...cor,40);
+    doc.roundedRect(COL.palp.x,y-2,COL.palp.w,7,2,2,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(...cor);
+    doc.text(label,px,y+3.2,{align:'center'});
+
+    y+=ROW_H;
+
+    // Nova página se necessário
+    if(y>H-30&&idx<JOGOS.length-1){
+      doc.addPage();
+      doc.setFillColor(6,6,10);doc.rect(0,0,W,H,'F');
+      y=20;
+    }
+  }
+
+  // ── RODAPÉ ──
+  y+=6;
+  doc.setDrawColor(232,200,74,40);doc.setLineWidth(.3);
+  doc.line(pad,y,W-pad,y);
+
+  y+=6;
+  doc.setFont('helvetica','italic');doc.setFontSize(7);doc.setTextColor(60,60,90);
+  doc.text('Gerado pelo Bolão Copa do Mundo — Boa sorte, cabra! 🐐',W/2,y,{align:'center'});
+
+  // Barra inferior
+  doc.setFillColor(232,200,74);doc.rect(0,H-6,W,6,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(6,6,10);
+  doc.text('© 2025 Bolão Copa do Mundo — Cabra Da Peste',W/2,H-2,{align:'center'});
+
+  // ── METADADOS ──
+  const meta={nome,tel,campeonato:CAMPEONATO,data:new Date().toISOString(),
+    palpites:JOGOS.map(j=>({id:j.id,casa:j.casa,fora:j.fora,palpite:palpites[j.id]}))};
+  doc.setProperties({title:'Bolão Copa do Mundo',author:nome,subject:JSON.stringify(meta),creator:'BolãoCopaDoPeste'});
+
+  const safe=nome.replace(/\s+/g,'-').replace(/[^a-zA-Z0-9-]/g,'');
+  doc.save(`Bolao_Copa_${safe}_${Date.now()}.pdf`);
+
+  btn.textContent='✅ PDF Baixado!';
+  btn.style.background='linear-gradient(135deg,#004d2c,#00d97e)';
+  setTimeout(()=>{
+    btn.disabled=false;
+    btn.textContent='🏆 Gerar & Baixar Cartela PDF';
+    btn.style.background='';
+  },3000);
+}
+
+// ── WHATSAPP ─────────────────────────────────
+document.getElementById('btnWhats').addEventListener('click', async function(){
+  const nome = document.getElementById('inputNome').value.trim();
+  const tel  = document.getElementById('inputTel').value.trim();
+  if(!nome||!tel||Object.keys(palpites).length<JOGOS.length){
+    showToast('⚠️ Preencha tudo antes de enviar!');return;
+  }
+
+  const data = new Date().toLocaleDateString('pt-BR');
+  const hora = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+  const linhas =
+`🏆 *BOLÃO COPA DO MUNDO 2026*
+━━━━━━━━━━━━━━━━━━━━━━
+
+👤 *Nome:* ${nome}
+📱 *WhatsApp:* ${tel}
+📅 *Data:* ${data} às ${hora}
+
+━━━━━━━━━━━━━━━━━━━━━━
+💵 *Valor da cartela: R$ 15,00*
+
+✅ Minha cartela com os palpites está em anexo (PDF).
+_Favor efetuar o pagamento para confirmar participação!_ 🙏
+
+🐐 _Boa sorte!_`;
+
+  const url = `https://wa.me/?text=${encodeURIComponent(linhas)}`;
+  window.open(url,'_blank');
+  showToast('📲 Abrindo WhatsApp...','#128C7E');
+});
+
+render();
+</script>
+</body>
+</html>

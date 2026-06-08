@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin — Bolão Copa do Mundo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="times-copa.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500;600&display=swap');
+
+:root{
+  --verde:#00e676;--verde-d:#00c853;
+  --amarelo:#ffd600;--amarelo-d:#f9a825;
+  --vermelho:#ff1744;--vermelho-d:#d50000;
+  --ouro:#ffd700;--prata:#c0c0c0;--bronze:#cd7f32;
+  --preto:#080808;--c1:#101010;--c2:#181818;--c3:#202020;--c4:#2a2a2a;
+  --borda:#2c2c2c;--texto:#efefef;--sub:#666;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--preto);color:var(--texto);font-family:'Barlow',sans-serif;min-height:100vh;}
+
+/* HEADER */
+header{
+  background:linear-gradient(180deg,#0d0d00,#0a0a0a);
+  border-bottom:2px solid transparent;
+  border-image:linear-gradient(90deg,transparent,var(--amarelo),transparent) 1;
+  padding:clamp(14px,3vw,22px) 16px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+}
+.hdr-left{display:flex;align-items:center;gap:12px;}
+.hdr-logo{width:48px;height:48px;border-radius:50%;border:2px solid var(--amarelo);object-fit:contain;background:#111;padding:3px;}
+.hdr-title{font-family:'Bebas Neue',cursive;font-size:clamp(1.4rem,4vw,2rem);letter-spacing:3px;color:var(--amarelo);}
+.hdr-sub{font-size:.72rem;color:var(--sub);text-transform:uppercase;letter-spacing:2px;font-family:'Barlow Condensed',sans-serif;}
+.badge-admin{
+  background:var(--vermelho-d);color:#fff;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.75rem;
+  letter-spacing:2px;padding:5px 14px;border-radius:20px;text-transform:uppercase;
+  white-space:nowrap;
+}
+
+/* ABAS */
+.abas{
+  display:flex;background:var(--c1);
+  border-bottom:1px solid var(--borda);
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+}
+.abas::-webkit-scrollbar{height:2px;}
+.abas::-webkit-scrollbar-thumb{background:var(--amarelo);}
+.aba{
+  flex:1;min-width:100px;padding:clamp(10px,2.5vw,14px) 8px;
+  cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.8rem,2.5vw,1rem);letter-spacing:1px;text-transform:uppercase;
+  text-align:center;color:var(--sub);
+  border-bottom:3px solid transparent;
+  transition:all .2s;white-space:nowrap;
+}
+.aba:hover{color:var(--texto);}
+.aba.ativa{color:var(--amarelo);border-bottom-color:var(--amarelo);}
+
+.painel{display:none;}
+.painel.ativo{display:block;}
+.painel-inner{max-width:860px;margin:0 auto;padding:clamp(16px,4vw,28px) clamp(12px,4vw,20px) 80px;}
+
+/* CARD */
+.card{
+  background:var(--c1);border:1px solid var(--borda);
+  border-radius:clamp(10px,2vw,14px);
+  padding:clamp(16px,4vw,24px);margin-bottom:clamp(14px,3vw,20px);
+  box-shadow:0 4px 24px rgba(0,0,0,.4);
+}
+.card-title{
+  font-family:'Bebas Neue',cursive;font-size:clamp(1.1rem,3.5vw,1.4rem);
+  letter-spacing:2px;color:var(--amarelo);margin-bottom:clamp(14px,3vw,20px);
+  display:flex;align-items:center;gap:10px;
+}
+.card-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--borda),transparent);}
+
+/* GABARITO */
+.gab-lista{display:flex;flex-direction:column;gap:8px;}
+.gab-row{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--c2);border:1px solid var(--borda);
+  border-radius:10px;padding:10px 12px;
+  transition:border-color .2s;
+}
+.gab-row.ok{border-color:rgba(0,200,83,.3);}
+.gab-num{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;color:var(--sub);width:44px;flex-shrink:0;}
+.gab-jogo{flex:1;font-size:clamp(.8rem,2.5vw,.9rem);min-width:120px;}
+.gab-opcoes{display:flex;gap:5px;flex-shrink:0;}
+.gab-btn{
+  padding:6px 10px;border-radius:7px;cursor:pointer;
+  border:1.5px solid var(--borda);background:var(--c3);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.7rem,2vw,.8rem);text-transform:uppercase;color:var(--sub);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.gab-btn:hover{color:var(--texto);border-color:#555;}
+.gab-btn.gc{background:rgba(0,200,83,.15);border-color:var(--verde);color:var(--verde);}
+.gab-btn.ge{background:rgba(255,214,0,.12);border-color:var(--amarelo);color:var(--amarelo);}
+.gab-btn.gf{background:rgba(255,23,68,.12);border-color:var(--vermelho);color:var(--vermelho);}
+
+/* BTNS */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:clamp(10px,2.5vw,13px) clamp(16px,4vw,24px);
+  font-family:'Bebas Neue',cursive;font-size:clamp(1rem,3vw,1.25rem);letter-spacing:2px;
+  border:none;border-radius:10px;cursor:pointer;transition:all .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:hover{opacity:.85;transform:translateY(-1px);}
+.btn:active{transform:translateY(0) scale(.97);}
+.btn-amarelo{background:linear-gradient(135deg,var(--amarelo-d),var(--amarelo));color:var(--preto);}
+.btn-verde{background:linear-gradient(135deg,var(--verde-d),var(--verde));color:var(--preto);}
+.btn-azul{background:linear-gradient(135deg,#1565c0,#2979ff);color:#fff;}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+
+/* DRAG DROP */
+.drop-area{
+  border:2px dashed var(--borda);border-radius:12px;
+  padding:clamp(28px,6vw,48px) 20px;text-align:center;cursor:pointer;
+  transition:all .25s;background:var(--c2);
+}
+.drop-area:hover,.drop-area.drag{border-color:var(--amarelo);background:rgba(255,214,0,.03);}
+.drop-area input{display:none;}
+.drop-icon{font-size:clamp(2rem,8vw,3.5rem);margin-bottom:10px;}
+.drop-area strong{display:block;font-size:clamp(.9rem,3vw,1.1rem);margin-bottom:4px;}
+.drop-area p{color:var(--sub);font-size:clamp(.75rem,2vw,.9rem);}
+
+/* LISTA PARTICIPANTES */
+.part-item{
+  background:var(--c2);border:1px solid var(--borda);
+  border-radius:12px;overflow:hidden;margin-bottom:10px;
+  transition:border-color .2s;
+}
+.part-item.com-erro{border-color:rgba(255,23,68,.3);}
+.part-header{
+  display:flex;align-items:center;gap:12px;
+  padding:clamp(10px,2.5vw,14px) clamp(12px,3vw,16px);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.part-avatar{
+  width:clamp(36px,8vw,44px);height:clamp(36px,8vw,44px);
+  border-radius:50%;background:linear-gradient(135deg,var(--amarelo-d),var(--amarelo));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',cursive;font-size:clamp(1rem,3vw,1.3rem);
+  color:var(--preto);flex-shrink:0;
+}
+.part-info{flex:1;min-width:0;}
+.part-nome{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.9rem,3vw,1.05rem);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.part-tel{font-size:.75rem;color:var(--sub);}
+.part-score-area{text-align:right;flex-shrink:0;}
+.part-pts{font-family:'Bebas Neue',cursive;font-size:clamp(1.4rem,5vw,1.8rem);color:var(--amarelo);line-height:1;}
+.part-stats{font-size:.72rem;color:var(--sub);}
+.part-chevron{color:var(--sub);transition:transform .3s;flex-shrink:0;}
+.part-chevron.open{transform:rotate(180deg);}
+
+.part-detalhe{
+  padding:0 clamp(12px,3vw,16px);max-height:0;overflow:hidden;
+  transition:max-height .35s ease,padding .35s;
+}
+.part-detalhe.aberto{max-height:600px;padding:0 clamp(12px,3vw,16px) clamp(12px,3vw,16px);}
+
+.palpite-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(160px,45vw,200px),1fr));
+  gap:6px;
+}
+.palpite-cell{
+  background:var(--c3);border-radius:8px;padding:7px 10px;
+  font-size:clamp(.72rem,2vw,.82rem);
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  border-left:3px solid var(--borda);
+}
+.palpite-cell.ac{border-left-color:var(--verde);}
+.palpite-cell.er{border-left-color:var(--vermelho);}
+.palpite-cell.nd{border-left-color:var(--borda);}
+.pc-jogo{color:var(--sub);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pc-res{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.85rem;flex-shrink:0;}
+.pc-res.ac{color:var(--verde);}
+.pc-res.er{color:var(--vermelho);}
+.pc-res.nd{color:var(--sub);}
+
+/* RANKING */
+.ranking-grid{display:flex;flex-direction:column;gap:8px;}
+.podio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px;}
+.podio-card{
+  border-radius:14px;padding:clamp(12px,3vw,18px) 10px;
+  text-align:center;position:relative;overflow:hidden;
+  border:2px solid;
+}
+.podio-card::before{content:'';position:absolute;inset:0;opacity:.06;}
+.podio-card.p1{border-color:var(--ouro);background:linear-gradient(180deg,rgba(255,215,0,.12),rgba(255,215,0,.03));}
+.podio-card.p2{border-color:var(--prata);background:linear-gradient(180deg,rgba(192,192,192,.1),rgba(192,192,192,.02));}
+.podio-card.p3{border-color:var(--bronze);background:linear-gradient(180deg,rgba(205,127,50,.1),rgba(205,127,50,.02));}
+.podio-medal{font-size:clamp(1.6rem,6vw,2.4rem);display:block;margin-bottom:4px;}
+.podio-nome{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.8rem,2.5vw,1rem);line-height:1.2;margin-bottom:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.podio-pts{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(1.4rem,5vw,2rem);
+  line-height:1;
+}
+.podio-pts.p1{color:var(--ouro);}
+.podio-pts.p2{color:var(--prata);}
+.podio-pts.p3{color:var(--bronze);}
+.podio-sub{font-size:.68rem;color:var(--sub);}
+
+.rank-item{
+  display:flex;align-items:center;gap:clamp(8px,2vw,14px);
+  background:var(--c2);border:1px solid var(--borda);
+  border-radius:10px;padding:clamp(10px,2.5vw,14px) clamp(12px,3vw,16px);
+}
+.rank-pos{
+  font-family:'Bebas Neue',cursive;font-size:clamp(1rem,3vw,1.3rem);
+  width:32px;text-align:center;flex-shrink:0;color:var(--sub);
+}
+.rank-avatar{
+  width:clamp(32px,7vw,40px);height:clamp(32px,7vw,40px);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',cursive;font-size:clamp(.9rem,2.5vw,1.15rem);
+  background:var(--c3);border:1px solid var(--borda);color:var(--sub);flex-shrink:0;
+}
+.rank-info{flex:1;min-width:0;}
+.rank-nome{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:clamp(.85rem,2.5vw,1rem);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.rank-tel{font-size:.72rem;color:var(--sub);}
+.rank-stats{font-size:.72rem;color:var(--sub);margin-top:2px;}
+.rank-pts{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(1.2rem,4vw,1.6rem);
+  color:var(--amarelo);flex-shrink:0;text-align:right;
+}
+.rank-pts-sub{font-size:.65rem;color:var(--sub);}
+
+/* STATS CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:18px;}
+.stat-card{
+  background:var(--c2);border:1px solid var(--borda);border-radius:10px;
+  padding:14px 12px;text-align:center;
+}
+.stat-val{font-family:'Bebas Neue',cursive;font-size:2rem;color:var(--amarelo);}
+.stat-lbl{font-size:.72rem;color:var(--sub);text-transform:uppercase;letter-spacing:1px;font-family:'Barlow Condensed',sans-serif;}
+
+/* MISC */
+.msg{padding:10px 14px;border-radius:8px;font-size:.85rem;margin-bottom:12px;}
+.msg-info{background:rgba(255,214,0,.08);border:1px solid rgba(255,214,0,.2);color:var(--amarelo-d);}
+.msg-ok{background:rgba(0,200,83,.1);border:1px solid rgba(0,200,83,.25);color:var(--verde);}
+.msg-err{background:rgba(255,23,68,.08);border:1px solid rgba(255,23,68,.2);color:var(--vermelho);}
+.separator{height:1px;background:var(--borda);margin:14px 0;}
+.flex-gap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+label.field-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;color:var(--sub);text-transform:uppercase;letter-spacing:1px;}
+select{background:var(--c2);border:1px solid var(--borda);border-radius:8px;color:var(--texto);font-family:'Barlow',sans-serif;font-size:.9rem;padding:8px 12px;outline:none;}
+.empty-state{text-align:center;padding:clamp(24px,6vw,48px) 20px;color:var(--sub);}
+.empty-state .es-icon{font-size:3rem;margin-bottom:10px;}
+.empty-state p{font-size:.9rem;}
+
+/* FINANCEIRO */
+.fin-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+  gap:12px;margin-bottom:8px;
+}
+.fin-card{
+  border-radius:14px;padding:clamp(14px,3vw,20px) 12px;text-align:center;
+  border:1px solid var(--borda);
+  background:var(--c2);
+  transition:transform .15s;
+}
+.fin-card:hover{transform:translateY(-2px);}
+.fin-icon{font-size:1.8rem;margin-bottom:6px;}
+.fin-val{
+  font-family:'Bebas Neue',cursive;font-size:clamp(1.3rem,4vw,1.8rem);
+  line-height:1;margin-bottom:4px;
+}
+.fin-lbl{font-size:.72rem;color:var(--sub);text-transform:uppercase;letter-spacing:1px;font-family:'Barlow Condensed',sans-serif;}
+.fin-total{border-color:rgba(255,214,0,.3);}
+.fin-total .fin-val{color:var(--amarelo);}
+.fin-bruto{border-color:rgba(255,255,255,.1);}
+.fin-bruto .fin-val{color:var(--texto);}
+.fin-premio{border-color:rgba(255,214,0,.2);}
+.fin-premio .fin-val{color:var(--amarelo-d);}
+.fin-dono{border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.04);}
+.fin-dono .fin-val{color:var(--verde);}
+
+.fin-detalhe{
+  background:var(--c2);border-radius:10px;border:1px solid var(--borda);
+  overflow:hidden;
+}
+.fin-linha{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 16px;border-bottom:1px solid var(--borda);
+  font-size:.9rem;
+}
+.fin-linha:last-child{border-bottom:none;}
+.fin-linha span{color:var(--sub);}
+.fin-linha strong{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;}
+.fin-sep{height:1px;padding:0;background:var(--amarelo);opacity:.2;}
+.fin-destaque{background:rgba(0,230,118,.06);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.rank-item,.podio-card,.part-item{animation:fadeUp .3s ease both;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-left">
+    <img class="hdr-logo" src="logo.png" alt="Logo" onerror="this.style.display='none'"/>
+    <div>
+      <div class="hdr-title">Bolão Copa do Mundo</div>
+      <div class="hdr-sub">Painel Administrativo</div>
+    </div>
+  </div>
+  <div class="badge-admin">⚙️ Admin</div>
+</header>
+
+<div class="abas">
+  <div class="aba ativa" onclick="mudarAba('gabarito')">📋 Gabarito</div>
+  <div class="aba" onclick="mudarAba('correcao')">🔍 Correção</div>
+  <div class="aba" onclick="mudarAba('ranking')">🏆 Ranking</div>
+  <div class="aba" onclick="mudarAba('financeiro')">💰 Financeiro</div>
+</div>
+
+<!-- ════ GABARITO ════ -->
+<div class="painel ativo" id="painel-gabarito">
+<div class="painel-inner">
+  <div class="card">
+    <div class="card-title">📋 Gabarito dos Jogos</div>
+    <p style="color:var(--sub);font-size:.85rem;margin-bottom:16px;">Selecione o resultado real de cada partida. O gabarito é salvo automaticamente no navegador.</p>
+    <div class="gab-lista" id="gabLista"></div>
+    <div class="separator"></div>
+    <div class="flex-gap">
+      <button class="btn btn-amarelo" onclick="salvarGabarito()">💾 SALVAR GABARITO</button>
+      <button class="btn btn-azul" onclick="limparGabarito()">🗑️ LIMPAR</button>
+      <span id="gabMsg" style="font-size:.85rem;color:var(--verde);"></span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════ CORREÇÃO ════ -->
+<div class="painel" id="painel-correcao">
+<div class="painel-inner">
+  <div class="card">
+    <div class="card-title">📂 Carregar PDFs</div>
+    <div class="drop-area" id="dropArea" onclick="document.getElementById('filePicker').click()">
+      <div class="drop-icon">📄</div>
+      <strong>Clique ou arraste os PDFs aqui</strong>
+      <p>Selecione um ou vários arquivos de uma vez</p>
+      <input type="file" id="filePicker" accept=".pdf" multiple/>
+    </div>
+  </div>
+  <div id="gabAviso" style="display:none" class="msg msg-info">⚠️ Defina o gabarito completo para calcular os pontos automaticamente.</div>
+  <div id="listaParticipantes"></div>
+</div>
+</div>
+
+<!-- ════ RANKING ════ -->
+<div class="painel" id="painel-ranking">
+<div class="painel-inner">
+
+  <div class="card">
+    <div class="card-title">🏆 Ranking Geral</div>
+
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">Participantes</div></div>
+      <div class="stat-card"><div class="stat-val" id="statMedia">—</div><div class="stat-lbl">Média pts</div></div>
+      <div class="stat-card"><div class="stat-val" id="statMax">—</div><div class="stat-lbl">Maior pontos</div></div>
+      <div class="stat-card"><div class="stat-val" id="statJogos">0</div><div class="stat-lbl">Jogos</div></div>
+    </div>
+
+    <div class="flex-gap" style="margin-bottom:16px;">
+      <label class="field-lbl">Ordenar:</label>
+      <select id="ordenacao" onchange="renderRanking()">
+        <option value="pts">Pontos</option>
+        <option value="acertos">Acertos</option>
+      </select>
+      <button class="btn btn-verde" onclick="exportarRankingPDF()" id="btnExportRanking">📤 EXPORTAR PDF</button>
+    </div>
+
+    <div id="podioSection" style="display:none;">
+      <div class="podio" id="podioCards"></div>
+      <div class="separator"></div>
+      <p style="font-family:'Barlow Condensed',sans-serif;font-size:.8rem;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Classificação Completa</p>
+    </div>
+
+    <div class="ranking-grid" id="rankingLista">
+      <div class="empty-state"><div class="es-icon">🏆</div><p>Nenhum palpite carregado.<br>Vá para a aba <strong style="color:var(--amarelo)">Correção</strong> e carregue os PDFs.</p></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ════ FINANCEIRO ════ -->
+<div class="painel" id="painel-financeiro">
+<div class="painel-inner">
+
+  <div class="card">
+    <div class="card-title">💰 Resumo Financeiro</div>
+    <p style="color:var(--sub);font-size:.85rem;margin-bottom:20px;">Calculado automaticamente com base nos PDFs carregados na aba Correção.</p>
+
+    <div class="fin-grid" id="finGrid">
+      <div class="fin-card fin-total">
+        <div class="fin-icon">👥</div>
+        <div class="fin-val" id="finPartic">0</div>
+        <div class="fin-lbl">Cartelas</div>
+      </div>
+      <div class="fin-card fin-bruto">
+        <div class="fin-icon">💵</div>
+        <div class="fin-val" id="finBruto">R$ 0,00</div>
+        <div class="fin-lbl">Total Arrecadado</div>
+      </div>
+      <div class="fin-card fin-premio">
+        <div class="fin-icon">🏆</div>
+        <div class="fin-val" id="finPremio">R$ 0,00</div>
+        <div class="fin-lbl">Prêmio (80%)</div>
+      </div>
+      <div class="fin-card fin-dono">
+        <div class="fin-icon">🤑</div>
+        <div class="fin-val" id="finDono">R$ 0,00</div>
+        <div class="fin-lbl">Minha % (20%)</div>
+      </div>
+    </div>
+
+    <div class="separator" style="margin:20px 0;"></div>
+
+    <div class="fin-detalhe">
+      <div class="fin-linha">
+        <span>Valor por cartela</span>
+        <strong>R$ 15,00</strong>
+      </div>
+      <div class="fin-linha">
+        <span>Cartelas carregadas</span>
+        <strong id="finPartic2">0</strong>
+      </div>
+      <div class="fin-linha">
+        <span>Total bruto</span>
+        <strong id="finBruto2">R$ 0,00</strong>
+      </div>
+      <div class="fin-linha fin-sep"></div>
+      <div class="fin-linha">
+        <span>Prêmio (80%)</span>
+        <strong style="color:var(--amarelo)" id="finPremio2">R$ 0,00</strong>
+      </div>
+      <div class="fin-linha fin-destaque">
+        <span>💸 Minha parte (20%)</span>
+        <strong style="color:var(--verde)" id="finDono2">R$ 0,00</strong>
+      </div>
+    </div>
+
+    <div class="separator" style="margin:20px 0;"></div>
+    <button class="btn btn-amarelo" onclick="exportarFinanceiroPDF()" id="btnFinPDF">📄 EXPORTAR RELATÓRIO PDF</button>
+  </div>
+
+</div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let gabarito={};
+let participantes=[];
+
+// ── ABAS ─────────────────────────────────────────────
+function mudarAba(id){
+  const ids=['gabarito','correcao','ranking','financeiro'];
+  document.querySelectorAll('.aba').forEach((a,i)=>a.classList.toggle('ativa',ids[i]===id));
+  document.querySelectorAll('.painel').forEach(p=>p.classList.toggle('ativo',p.id===`painel-${id}`));
+  if(id==='ranking') renderRanking();
+  if(id==='financeiro') renderFinanceiro();
+}
+
+// ── GABARITO ─────────────────────────────────────────
+function renderGabarito(){
+  const saved=localStorage.getItem('bolao_gabarito');
+  if(saved) gabarito=JSON.parse(saved);
+  const lista=document.getElementById('gabLista');
+  lista.innerHTML='';
+  JOGOS.forEach(j=>{
+    const v=gabarito[j.id]||'';
+    const div=document.createElement('div');
+    div.className='gab-row'+(v?' ok':'');
+    div.id=`gab-${j.id}`;
+    div.innerHTML=`
+      <div class="gab-num">Jogo ${j.id}</div>
+      <div class="gab-jogo">${j.casa} <span style="color:var(--sub)">×</span> ${j.fora}</div>
+      <div class="gab-opcoes">
+        <div class="gab-btn${v==='C'?' gc':''}" data-jogo="${j.id}" data-val="C">🏠 Casa</div>
+        <div class="gab-btn${v==='E'?' ge':''}" data-jogo="${j.id}" data-val="E">🤝 Emp</div>
+        <div class="gab-btn${v==='F'?' gf':''}" data-jogo="${j.id}" data-val="F">✈️ Fora</div>
+      </div>`;
+    lista.appendChild(div);
+  });
+  lista.addEventListener('click',e=>{
+    const btn=e.target.closest('.gab-btn');if(!btn)return;
+    const jId=parseInt(btn.dataset.jogo),val=btn.dataset.val;
+    gabarito[jId]=val;
+    const row=document.getElementById(`gab-${jId}`);
+    row.querySelectorAll('.gab-btn').forEach(b=>b.classList.remove('gc','ge','gf'));
+    btn.classList.add(val==='C'?'gc':val==='E'?'ge':'gf');
+    row.classList.add('ok');
+    recalcularTodos();
+  });
+}
+
+function salvarGabarito(){
+  localStorage.setItem('bolao_gabarito',JSON.stringify(gabarito));
+  const msg=document.getElementById('gabMsg');
+  msg.textContent='✅ Gabarito salvo!';
+  setTimeout(()=>msg.textContent='',3000);
+  recalcularTodos();
+}
+
+function limparGabarito(){
+  if(!confirm('Limpar gabarito?'))return;
+  gabarito={};
+  localStorage.removeItem('bolao_gabarito');
+  renderGabarito();recalcularTodos();
+}
+
+// ── LEITURA PDF ───────────────────────────────────────
+async function lerPDF(file){
+  const ab=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:ab}).promise;
+  const meta=await pdf.getMetadata();
+  let subject=meta?.info?.Subject||'';
+  let dados=null;
+  if(subject){try{dados=JSON.parse(subject);}catch(e){}}
+  if(!dados){
+    let txt='';
+    for(let p=1;p<=pdf.numPages;p++){
+      const page=await pdf.getPage(p);
+      const tc=await page.getTextContent();
+      txt+=tc.items.map(i=>i.str).join(' ')+'\n';
+    }
+    const m=txt.match(/\{.*"palpites".*\}/s);
+    if(m){try{dados=JSON.parse(m[0]);}catch(e){}}
+  }
+  if(!dados)return{erro:true,nomeArq:file.name};
+  return{...dados,nomeArq:file.name,erro:false};
+}
+
+function calcularPontos(p){
+  if(!p||!p.palpites)return null;
+  let acertos=0,erros=0,nd=0;
+  p.palpites.forEach(pj=>{
+    const g=gabarito[pj.id];
+    if(!g){nd++;return;}
+    pj.palpite===g?acertos++:erros++;
+  });
+  return{acertos,erros,nd,pts:acertos};
+}
+
+function recalcularTodos(){
+  participantes.forEach(p=>{const r=calcularPontos(p);if(r)Object.assign(p,r);});
+  renderParticipantes();
+  renderRanking();
+  renderFinanceiro();
+}
+
+// ── RENDER PARTICIPANTES ──────────────────────────────
+function renderParticipantes(){
+  const cont=document.getElementById('listaParticipantes');
+  const aviso=document.getElementById('gabAviso');
+  const gabOk=Object.keys(gabarito).length===JOGOS.length;
+  aviso.style.display=participantes.length&&!gabOk?'block':'none';
+
+  if(!participantes.length){cont.innerHTML='';return;}
+
+  const labelP={'C':'Casa','E':'Empate','F':'Fora'};
+  participantes.forEach((p,idx)=>{
+    let el=document.getElementById(`part-${idx}`);
+    const initials=(p.nome||'?').split(' ').slice(0,2).map(n=>n[0]).join('').toUpperCase();
+    const pts=typeof p.pts!=='undefined'?p.pts:'—';
+    const html=`
+      <div class="part-header" onclick="toggleDet(${idx})">
+        <div class="part-avatar">${initials}</div>
+        <div class="part-info">
+          <div class="part-nome">${p.nome||'?'}</div>
+          <div class="part-tel">${p.tel||''} · ${p.nomeArq}</div>
+        </div>
+        <div class="part-score-area">
+          <div class="part-pts">${pts}</div>
+          <div class="part-stats">${typeof p.acertos!=='undefined'?`✅${p.acertos} ❌${p.erros}${p.nd?` ⏳${p.nd}`:''}`:gabOk?'—':'Aguardando gabarito'}</div>
+        </div>
+        <span class="part-chevron" id="chev-${idx}">▼</span>
+      </div>
+      <div class="part-detalhe" id="det-${idx}">
+        <div class="palpite-grid">
+          ${(p.palpites||[]).map(pj=>{
+            const g=gabarito[pj.id];
+            const ok=g&&pj.palpite===g,err=g&&pj.palpite!==g;
+            const cl=ok?'ac':err?'er':'nd';
+            const icon=ok?'✅':err?'❌':'⏳';
+            const label=labelP[pj.palpite]||pj.palpite;
+            const gabLabel=g?` / ${labelP[g]}`:'';
+            return `<div class="palpite-cell ${cl}">
+              <span class="pc-jogo">${pj.casa} × ${pj.fora}</span>
+              <span class="pc-res ${cl}">${icon} ${label}${gabLabel}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    if(el){el.innerHTML=html;}
+    else{
+      el=document.createElement('div');
+      el.className='part-item'+(p.erro?' com-erro':'');
+      el.id=`part-${idx}`;el.innerHTML=html;
+      cont.appendChild(el);
+    }
+  });
+}
+
+function toggleDet(idx){
+  const det=document.getElementById(`det-${idx}`);
+  const chev=document.getElementById(`chev-${idx}`);
+  det.classList.toggle('aberto');
+  chev.classList.toggle('open');
+}
+
+// ── RANKING ───────────────────────────────────────────
+function renderRanking(){
+  const validos=participantes.filter(p=>!p.erro&&typeof p.pts!=='undefined');
+  const ord=document.getElementById('ordenacao').value;
+  const sorted=[...validos].sort((a,b)=>b[ord]-a[ord]||b.acertos-a.acertos);
+
+  // stats
+  document.getElementById('statTotal').textContent=validos.length;
+  document.getElementById('statJogos').textContent=JOGOS.length;
+  if(validos.length){
+    const media=Math.round(validos.reduce((s,p)=>s+p.pts,0)/validos.length);
+    document.getElementById('statMedia').textContent=media;
+    document.getElementById('statMax').textContent=Math.max(...validos.map(p=>p.pts));
+  }
+
+  const podioSec=document.getElementById('podioSection');
+  const rankLista=document.getElementById('rankingLista');
+
+  if(!sorted.length){
+    podioSec.style.display='none';
+    rankLista.innerHTML='<div class="empty-state"><div class="es-icon">🏆</div><p>Nenhum palpite carregado.<br>Vá para a aba <strong style="color:var(--amarelo)">Correção</strong> e carregue os PDFs.</p></div>';
+    return;
+  }
+
+  // Pódio (top 3)
+  if(sorted.length>=2){
+    podioSec.style.display='block';
+    const medals=['🥇','🥈','🥉'],cls=['p1','p2','p3'];
+    const podioCards=document.getElementById('podioCards');
+    podioCards.innerHTML=sorted.slice(0,3).map((p,i)=>`
+      <div class="podio-card ${cls[i]}" style="animation-delay:${i*.08}s">
+        <span class="podio-medal">${medals[i]}</span>
+        <div class="podio-nome">${p.nome||'?'}</div>
+        <div class="podio-pts ${cls[i]}">${p.pts}</div>
+        <div class="podio-sub">pontos · ✅${p.acertos||0} acertos</div>
+      </div>`).join('');
+  } else {
+    podioSec.style.display='none';
+  }
+
+  // Lista completa (a partir do 4º)
+  const lista4plus=sorted.length>3?sorted.slice(3):sorted;
+  rankLista.innerHTML=lista4plus.map((p,ii)=>{
+    const pos=sorted.length>3?ii+4:ii+1;
+    const initials=(p.nome||'?').split(' ').slice(0,2).map(n=>n[0]).join('').toUpperCase();
+    return `<div class="rank-item" style="animation-delay:${ii*.05}s">
+      <div class="rank-pos">${pos}º</div>
+      <div class="rank-avatar">${initials}</div>
+      <div class="rank-info">
+        <div class="rank-nome">${p.nome||'?'}</div>
+        <div class="rank-tel">${p.tel||''}</div>
+        <div class="rank-stats">✅ ${p.acertos||0} acertos · ❌ ${p.erros||0} erros${p.nd?` · ⏳${p.nd}`:''}</div>
+      </div>
+      <div>
+        <div class="rank-pts">${p.pts}</div>
+        <div class="rank-pts-sub">pts</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── FINANCEIRO ────────────────────────────────────────
+const VALOR_CARTELA = 15;
+const PERC_DONO = 0.20;
+
+function renderFinanceiro(){
+  const validos = participantes.filter(p=>!p.erro);
+  const qtd = validos.length;
+  const bruto = qtd * VALOR_CARTELA;
+  const dono  = bruto * PERC_DONO;
+  const premio= bruto - dono;
+  const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+  document.getElementById('finPartic').textContent  = qtd;
+  document.getElementById('finPartic2').textContent = qtd;
+  document.getElementById('finBruto').textContent   = fmt(bruto);
+  document.getElementById('finBruto2').textContent  = fmt(bruto);
+  document.getElementById('finPremio').textContent  = fmt(premio);
+  document.getElementById('finPremio2').textContent = fmt(premio);
+  document.getElementById('finDono').textContent    = fmt(dono);
+  document.getElementById('finDono2').textContent   = fmt(dono);
+}
+
+async function exportarFinanceiroPDF(){
+  const validos = participantes.filter(p=>!p.erro);
+  const qtd = validos.length;
+  const bruto = qtd * VALOR_CARTELA;
+  const dono  = bruto * PERC_DONO;
+  const premio= bruto - dono;
+  const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+  const btn=document.getElementById('btnFinPDF');
+  btn.disabled=true;btn.textContent='⏳ GERANDO...';
+
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,H=297,pad=16;
+
+  // Fundo
+  doc.setFillColor(8,8,8);doc.rect(0,0,W,H,'F');
+  doc.setFillColor(20,16,0);doc.rect(0,0,W,30,'F');
+  doc.setFillColor(255,214,0);doc.rect(0,0,W,4,'F');
+
+  // Logo
+  try{
+    const ld=await loadImgBase64('logo.png');
+    doc.addImage(ld,'PNG',pad,6,18,18);
+  }catch(e){}
+
+  // Título
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(17);doc.setTextColor(255,214,0);
+  doc.text('RELATÓRIO FINANCEIRO — BOLÃO',W/2,12,{align:'center'});
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(7.5);doc.setTextColor(150,120,0);
+  doc.text(`${CAMPEONATO}   |   ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`,W/2,19,{align:'center'});
+  doc.setFontSize(8);doc.setTextColor(100,100,100);
+  doc.text('CONFIDENCIAL — USO INTERNO',W/2,26,{align:'center'});
+
+  let y=44;
+
+  // Big cards
+  const cards=[
+    {label:'CARTELAS VENDIDAS',val:`${qtd}`,cor:[255,214,0]},
+    {label:'TOTAL ARRECADADO',val:fmt(bruto),cor:[255,255,255]},
+    {label:`PRÊMIO (80%)`,val:fmt(premio),cor:[255,200,0]},
+    {label:`MINHA PARTE (20%)`,val:fmt(dono),cor:[0,230,118]},
+  ];
+  const cw=(W-pad*2-12)/2;
+  cards.forEach((c,i)=>{
+    const cx=pad+(i%2)*(cw+8);
+    const cy=y+Math.floor(i/2)*30;
+    doc.setFillColor(16,16,10);doc.roundedRect(cx,cy,cw,24,3,3,'F');
+    doc.setDrawColor(...c.cor,80);doc.setLineWidth(.5);doc.roundedRect(cx,cy,cw,24,3,3,'S');
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(100,90,50);
+    doc.text(c.label,cx+cw/2,cy+7,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...c.cor);
+    doc.text(c.val,cx+cw/2,cy+18,{align:'center'});
+  });
+  y+=72;
+
+  // Tabela de participantes
+  doc.setFillColor(24,18,0);doc.rect(pad,y,W-pad*2,9,'F');
+  doc.setFillColor(255,214,0);doc.rect(pad,y,W-pad*2,.8,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(255,214,0);
+  doc.text('#',pad+3,y+6);
+  doc.text('NOME',pad+12,y+6);
+  doc.text('TELEFONE',pad+100,y+6);
+  doc.text('CARTELA',pad+152,y+6);
+  y+=11;
+
+  validos.forEach((p,i)=>{
+    if(i%2===0)doc.setFillColor(14,12,6); else doc.setFillColor(10,8,4);
+    doc.rect(pad,y-3.5,W-pad*2,7.5,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(170,170,170);
+    doc.text(`${i+1}`,pad+3,y);
+    const n=(p.nome||'?').length>30?(p.nome||'?').slice(0,29)+'…':(p.nome||'?');
+    doc.text(n,pad+12,y);
+    doc.text(p.tel||'—',pad+100,y);
+    doc.setTextColor(0,200,83);doc.setFont('helvetica','bold');
+    doc.text('R$ 15,00',pad+158,y,{align:'right'});
+    y+=7.5;
+    if(y>H-30){doc.addPage();doc.setFillColor(8,8,8);doc.rect(0,0,W,H,'F');y=20;}
+  });
+
+  y+=8;
+  doc.setDrawColor(255,214,0,40);doc.setLineWidth(.3);doc.line(pad,y,W-pad,y);
+  y+=8;
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(0,200,83);
+  doc.text(`TOTAL: ${fmt(bruto)}   |   PRÊMIO: ${fmt(premio)}   |   DONO: ${fmt(dono)}`,W/2,y,{align:'center'});
+
+  // Rodapé
+  doc.setFillColor(255,214,0);doc.rect(0,H-8,W,8,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(10,10,10);
+  doc.text('© 2025 Bolão Copa do Mundo — Cabra Da Peste | Documento Confidencial',W/2,H-3,{align:'center'});
+
+  doc.save(`Financeiro_BolaoCapraDaPeste_${Date.now()}.pdf`);
+  btn.disabled=false;btn.textContent='📄 EXPORTAR RELATÓRIO PDF';
+}
+
+// ── EXPORTAR RANKING PDF ──────────────────────────────
+async function exportarRankingPDF(){
+  const validos=participantes.filter(p=>!p.erro&&typeof p.pts!=='undefined');
+  if(!validos.length){alert('Nenhum participante carregado!');return;}
+
+  const btn=document.getElementById('btnExportRanking');
+  btn.disabled=true;btn.textContent='⏳ GERANDO...';
+
+  const sorted=[...validos].sort((a,b)=>b.pts-a.pts||b.acertos-a.acertos);
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,H=297,pad=14;
+
+  // Fundo
+  doc.setFillColor(8,8,8);doc.rect(0,0,W,H,'F');
+  doc.setFillColor(20,14,0);doc.rect(0,0,W,28,'F');
+  doc.setFillColor(255,214,0);doc.rect(0,0,W,4,'F');
+  doc.setFillColor(0,200,83);doc.rect(0,24,W,4,'F');
+
+  // Logo
+  try{
+    const ld=await loadImgBase64('logo.png');
+    doc.addImage(ld,'PNG',pad,5,18,18);
+  }catch(e){}
+
+  // Título
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);doc.setTextColor(255,214,0);
+  doc.text('RANKING — BOLÃO COPA DO MUNDO',W/2,12,{align:'center'});
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(7.5);doc.setTextColor(150,120,0);
+  doc.text(`${CAMPEONATO}   |   Gerado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`,W/2,19,{align:'center'});
+
+  // Pódio destaque (top 3)
+  let y=36;
+  const medals=['🥇','🥈','🥉'];
+  const corPodio=[[255,215,0],[192,192,192],[205,127,50]];
+  sorted.slice(0,Math.min(3,sorted.length)).forEach((p,i)=>{
+    const bx=pad+(i*(W-pad*2)/3);const bw=(W-pad*2)/3-4;
+    doc.setFillColor(20+(i*3),16+(i*2),i===0?2:i===1?2:0);
+    doc.roundedRect(bx,y,bw,22,3,3,'F');
+    doc.setDrawColor(...corPodio[i]);doc.setLineWidth(.4);
+    doc.roundedRect(bx,y,bw,22,3,3,'S');
+    doc.setFont('helvetica','bold');doc.setFontSize(10);
+    doc.setTextColor(...corPodio[i]);
+    doc.text(`${i+1}º`,bx+bw/2,y+7,{align:'center'});
+    doc.setFontSize(8.5);doc.setTextColor(220,220,220);
+    const nomeCurto=p.nome.length>18?p.nome.slice(0,17)+'…':p.nome;
+    doc.text(nomeCurto,bx+bw/2,y+13,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...corPodio[i]);
+    doc.text(`${p.pts}pts`,bx+bw/2,y+20,{align:'center'});
+  });
+  y+=30;
+
+  // Tabela
+  doc.setFillColor(25,18,0);
+  doc.rect(pad,y-4,W-pad*2,8,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(255,214,0);
+  doc.text('#',pad+2,y);
+  doc.text('NOME',pad+14,y);
+  doc.text('TELEFONE',pad+80,y);
+  doc.text('ACERTOS',pad+120,y);
+  doc.text('ERROS',pad+145,y);
+  doc.text('PONTOS',pad+164,y);
+  y+=6;
+
+  sorted.forEach((p,i)=>{
+    if(i%2===0)doc.setFillColor(14,14,8); else doc.setFillColor(10,10,6);
+    doc.rect(pad,y-3.5,W-pad*2,7.5,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(180,180,180);
+    doc.text(`${i+1}`,pad+2,y);
+    const n=p.nome.length>26?p.nome.slice(0,25)+'…':p.nome;
+    doc.text(n,pad+14,y);
+    doc.text(p.tel||'—',pad+80,y);
+    doc.setFont('helvetica','bold');doc.setTextColor(0,200,83);
+    doc.text(`${p.acertos||0}`,pad+126,y,{align:'center'});
+    doc.setTextColor(220,50,50);
+    doc.text(`${p.erros||0}`,pad+150,y,{align:'center'});
+    doc.setTextColor(255,214,0);
+    doc.text(`${p.pts}`,pad+176,y,{align:'center'});
+    y+=7.5;
+    if(y>H-20){doc.addPage();doc.setFillColor(8,8,8);doc.rect(0,0,W,H,'F');y=20;}
+  });
+
+  // Rodapé
+  doc.setFillColor(255,214,0);doc.rect(0,H-8,W,8,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(10,10,10);
+  doc.text('© 2025 Bolão Copa do Mundo — Cabra Da Peste',W/2,H-3,{align:'center'});
+
+  doc.save(`Ranking_BolaoCapraDaPeste_${Date.now()}.pdf`);
+  btn.disabled=false;btn.textContent='📤 EXPORTAR PDF';
+}
+
+function loadImgBase64(src){
+  return new Promise((res,rej)=>{
+    const img=new Image();img.crossOrigin='anonymous';
+    img.onload=()=>{
+      const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+      c.getContext('2d').drawImage(img,0,0);res(c.toDataURL('image/png'));
+    };img.onerror=rej;img.src=src;
+  });
+}
+
+// ── DRAG & DROP ───────────────────────────────────────
+const dropArea=document.getElementById('dropArea');
+const filePicker=document.getElementById('filePicker');
+dropArea.addEventListener('dragover',e=>{e.preventDefault();dropArea.classList.add('drag');});
+dropArea.addEventListener('dragleave',()=>dropArea.classList.remove('drag'));
+dropArea.addEventListener('drop',async e=>{e.preventDefault();dropArea.classList.remove('drag');await processarArquivos([...e.dataTransfer.files]);});
+filePicker.addEventListener('change',async e=>{await processarArquivos([...e.target.files]);e.target.value='';});
+
+async function processarArquivos(files){
+  const pdfs=files.filter(f=>f.name.endsWith('.pdf'));
+  if(!pdfs.length)return;
+  for(const f of pdfs){
+    if(participantes.find(p=>p.nomeArq===f.name))continue;
+    const dados=await lerPDF(f);
+    const r=calcularPontos(dados);
+    if(r)Object.assign(dados,r);
+    participantes.push(dados);
+  }
+  renderParticipantes();renderRanking();renderFinanceiro();
+}
+
+// ── INIT ──────────────────────────────────────────────
+renderGabarito();
+</script>
+</body>
+</html>
